@@ -1,1 +1,55 @@
+[browser]
+gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"          # hides the Deploy button during the presentation
+
+[server]
+enableStaticServing = true       # serves app/static (the bundled fonts)
+
+[theme]
+base = "light"
+primaryColor = "#1f2a44"         # navy
+backgroundColor = "#f5efe0"      # parchment
+secondaryBackgroundColor = "#ebe2cb"
+textColor = "#1f2a44"
+borderColor = "#cdbf9c"
+linkColor = "#a67c2e"            # brass
+showWidgetBorder = true
+baseRadius = "0.6rem"
+font = "Lora, Georgia, serif"
+headingFont = "'Playfair Display', Georgia, serif"
+headingFontWeights = [800, 700, 700, 700, 700, 700]
+chartCategoricalColors = ["#1f2a44", "#a67c2e", "#9e2a2b", "#2e6b46", "#6b7a99", "#c9a56a", "#5c4b37", "#8fa3a8", "#d4b483", "#3d5a80"]
+
+# Fonts are stored locally in app/static/fonts (SIL Open Font License),
+# so the app also works offline and where Google Fonts is blocked.
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-400-italic.woff2"
+weight = 400
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-700-normal.woff2"
+weight = 700
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Playfair Display"
+url = "app/static/fonts/playfair-display-latin-700-normal.woff2"
+weight = 700
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Playfair Display"
+url = "app/static/fonts/playfair-display-latin-800-normal.woff2"
+weight = 800
+style = "normal"
