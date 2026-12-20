@@ -1,0 +1,23 @@
+{
+  "seeds": [
+    1912,
+    42,
+    7,
+    123,
+    2026
+  ],
+  "distinct_winners": 2,
+  "winner_per_seed": {
+    "1912": "Hard Voting",
+    "42": "CatBoost",
+    "7": "Hard Voting",
+    "123": "Hard Voting",
+    "2026": "Hard Voting"
+  },
+  "winner_cv_acc_range_pp": 0.5649362877408914,
+  "test_passengers_flipping_between_seed_winners": 28,
+  "min_pairwise_test_agreement": 0.9593301435406698,
+  "seed1912_winner_on_its_own_folds": 0.8372230242922603,
+  "seed1912_winner_on_other_folds_mean": 0.8285434059381082,
+  "optimism_pp": 0.8679618354152097
+}

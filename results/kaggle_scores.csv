@@ -1,0 +1,7 @@
+Model,Group features,Kaggle score,Correct of 418,File
+CatBoost,Yes,0.79665,333,results/final_models/group/submission_catboost.csv
+SVM (RBF),Yes,0.78947,330,results/final_models/group/submission_svm_rbf.csv
+Soft Voting,Yes,0.78708,329,results/final_models/group/submission_soft_voting.csv
+CatBoost,No,0.77033,322,results/final_models/no_group/submission_catboost.csv
+Soft Voting,No,0.76555,320,results/final_models/no_group/submission_soft_voting.csv
+Gender rule,No,0.76555,320,gender_submission.csv (Kaggle)
