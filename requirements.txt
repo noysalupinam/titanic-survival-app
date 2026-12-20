@@ -1,0 +1,9 @@
+# Exact versions: the saved models in results/final_models/group were trained
+# with these, on Python 3.12. Choose Python 3.12 when deploying.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
+joblib==1.6.0
+catboost==1.2.10
+streamlit==1.68.0
+altair==6.4.0
