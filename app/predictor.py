@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 import titanic_pipeline as tp  # noqa: E402
 
 MODEL_DIR = os.path.join(ROOT, "results", "final_models", "group")
-MODELS = {"Soft Voting": "soft_voting", "CatBoost": "catboost", "SVM (RBF)": "svm_rbf"}
+MODELS = {"CatBoost": "catboost", "Soft Voting": "soft_voting", "SVM (RBF)": "svm_rbf"}
 PORTS = {"Southampton": "S", "Cherbourg": "C", "Queenstown": "Q"}
 RELATIONS = ["Spouse", "Sibling", "Parent", "Child"]
 MAX_GROUP = 11                    # largest real ticket group on the Titanic
@@ -71,7 +71,7 @@ def build_group(people, pclass, port, fare_per_person, has_cabin, deck, ticket):
         rows.append({
             "PassengerId": 100000 + i,
             "Pclass": pclass,
-            "Name": f"{p['surname'].strip() or 'Traveller'}, {title}. {p['first'].strip() or f'Companion {i}'}",
+            "Name": f"{p['surname'].strip() or 'Traveller'}, {title}. {p['first'].strip() or (f'Companion {i}' if i else 'Traveller')}",
             "Sex": p["sex"],
             "Age": np.nan if p["age"] is None else float(p["age"]),
             "SibSp": sibsp,

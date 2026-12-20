@@ -103,7 +103,8 @@ def inject_css():
     [data-testid="stMetricValue"] {{ font-family: {HEADING}; color: {NAVY}; }}
     [data-testid="stVerticalBlockBorderWrapper"] {{ background: rgba(255,255,255,0.35); }}
     h1, h2, h3 {{ letter-spacing: 0.5px; }}
-    .block-container {{ padding-top: 2.2rem; max-width: 1150px; }}
+    .block-container {{ padding-top: 4.5rem; max-width: 1150px; }}
+    header[data-testid="stHeader"] {{ background: transparent; }}
     </style>""", unsafe_allow_html=True)
 
 
@@ -426,16 +427,21 @@ def page_results():
     n = len(together)
 
     st.header("Your fate")
-    model = bound(st.radio, "Model", "model", "Soft Voting", options=list(P.MODELS),
+    model = bound(st.radio, "Model", "model", "CatBoost", options=list(P.MODELS),
                   horizontal=True,
-                  help="Our three best models. They are statistically tied, so if they "
+                  help="Our three best models, ordered CatBoost (best Kaggle score), Soft "
+                       "Voting (most trustworthy percentages) and SVM. Soft Voting averages "
+                       "5 models: Logistic Regression, SVM, Random Forest, Gradient Boosting "
+                       "and a neural network. They are statistically tied, so if they "
                        "disagree, the prediction is uncertain.")
     lead_p = float(together.iloc[0][model])
     pts = L.guess_points(res["guess"], lead_p)
     st.markdown(f"""<div style="border:1px solid {BRASS};border-left:6px solid {BRASS};
 border-radius:10px;padding:12px 16px;background:rgba(166,124,46,0.08)">
 🎯 You guessed <b>{res['guess']}%</b> for {together.iloc[0]['Name']}.
-{model} says <b>{lead_p:.0%}</b>. Guess score: <b style="font-family:{HEADING};font-size:1.2em">{pts} / 100</b>
+{model} says <b>{lead_p:.0%}</b>. Guess score: <b style="font-family:{HEADING};font-size:1.2em">{pts} / 100</b><br>
+<span style="font-size:0.9em;opacity:0.85">You start with 100 points and lose 1 for every percentage
+point you were off. You were <b>{abs(res['guess'] - round(lead_p * 100)):.0f} points</b> off.</span>
 </div>""", unsafe_allow_html=True)
     if not res["scored"]:
         get_scoreboard().append({"id": f"{id(st.session_state)}-{res['id']}",
@@ -513,7 +519,7 @@ def page_lab():
         return
     pr, office = get_predictor(), get_office()
     people, together, rid = res["people"], res["together"], res["id"]
-    model = val("model", "Soft Voting")
+    model = val("model", "CatBoost")
 
     st.header("🧪 What-if lab")
     st.caption(f"Change the 1912 circumstances and watch the chance move ({model}). "
@@ -645,8 +651,14 @@ def missing(name, script):
 
 def page_model_lab():
     st.header("📊 Model lab")
-    st.caption("How the three app models were chosen and how far their percentages can "
-               "be trusted. All numbers come from the files in the results folder.")
+    st.markdown(f"""<div style="border-left:5px solid {BRASS};padding:8px 14px;background:rgba(166,124,46,0.08);border-radius:8px">
+<b>What is a group?</b> Passengers who travelled together: everyone on the <b>same ticket</b>,
+or with the <b>same surname and the same fare</b> (families on separate tickets).
+Families and friends mostly survived or died together, so for each passenger the models
+also look at what happened to the <i>other</i> known members of their group, never at the
+passenger's own fate. These <b>group features</b> are our main contribution: they add
+9 to 11 correct passengers on Kaggle.</div>""", unsafe_allow_html=True)
+    st.write("")
     t1, t2, t3, t4, t5 = st.tabs(["Scores", "Group effect", "Reliability",
                                   "Honest evaluation", "How it works"])
 
@@ -665,8 +677,11 @@ def page_model_lab():
                 "Kaggle test score": app["Kaggle score"].map("{:.5f}".format),
                 "Correct of 418": app["Correct of 418"],
                 "Log loss": app["LogLoss"].round(3), "Brier": app["Brier"].round(3)})
+            show = show.set_index("Model").loc[list(P.MODELS)].reset_index()
             st.dataframe(show, hide_index=True, width="stretch")
-            st.caption("Lower log loss and Brier mean more trustworthy percentages. The three "
+            st.caption("Order: CatBoost has the best Kaggle score, Soft Voting the most "
+                       "trustworthy percentages (lowest log loss and Brier), SVM is third on both. "
+                       "Lower log loss and Brier mean more trustworthy percentages. The three "
                        "models are statistically tied in CV and on Kaggle (a 418-passenger "
                        "test has an uncertainty of about ±4 points).")
             k = kag.assign(Label=kag["Model"] + kag["Group features"].map(
@@ -682,6 +697,21 @@ def page_model_lab():
                 text=alt.Text("Kaggle score:Q", format=".5f"))
             bars = (bars + text).properties(height=240)
             st.altair_chart(bars, width="stretch")
+
+            st.markdown("**Inside Soft Voting:** five models vote with equal weight. Each one "
+                        "gives a survival probability, and Soft Voting reports their average.")
+            st.dataframe(pd.DataFrame({
+                "Member": ["Logistic Regression", "SVM (RBF)", "Random Forest",
+                           "Gradient Boosting", "MLP (Deep neural network, 64-32-16)"],
+                "Family": ["Linear", "Support vector machine", "Bagging (trees)",
+                           "Boosting (trees)", "Neural network"],
+                "Inputs": ["PCA components keeping 90% of the variance",
+                           "17 features (all except the extra age and fare features)",
+                           "19 features (all except the extra age features)",
+                           "All 22 features", "All 22 features"],
+            }), hide_index=True, width="stretch")
+            st.caption("Each member is the best model of its family at seed 1912. All five "
+                       "also receive the 6 group features.")
 
     with t2:
         ba = read_csv("group_comparison/before_vs_after.csv")
@@ -720,7 +750,7 @@ def page_model_lab():
         if rel is None:
             missing("Reliability data", "calibration_report.py")
         else:
-            m = st.radio("Model", sorted(rel["Model"].unique()), horizontal=True,
+            m = st.radio("Model", [x for x in P.MODELS if x in set(rel["Model"])], horizontal=True,
                          key="ml_rel_model")
             r = rel[rel["Model"] == m]
             diag = alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]})).mark_line(
@@ -734,9 +764,12 @@ def page_model_lab():
                 tooltip=["Bin", alt.Tooltip("Predicted:Q", format=".0%"),
                          alt.Tooltip("Actual:Q", format=".0%"), "Passengers"])
             st.altair_chart((diag + pts).properties(height=380), width="stretch")
-            st.caption("Each dot groups passengers by predicted chance (out-of-fold: every "
-                       "passenger is predicted by a model that never saw them). Dots on the "
-                       "dashed line mean '30%' really happens about 30% of the time.")
+            st.markdown("""**How to read it:** passengers are sorted into 10 bins by their predicted
+chance (0-10%, 10-20%, ...). Each dot shows a bin's average prediction (across) against how
+many of those passengers really survived (up). On the dashed line, the model is honest:
+of all passengers it gives about 30%, about 30% survived. A dot **above** the line means the
+model was too pessimistic for that bin, **below** means too optimistic. Every passenger is
+predicted by a model that never saw them (out-of-fold), so this is a fair check.""")
 
     with t4:
         rep, curse = None, read_csv("seed_stability/winners_curse_seed1912.csv")
@@ -752,15 +785,24 @@ def page_model_lab():
                      f"{-rep['optimism_pp']:.1f} pts")
             c.metric("Test predictions flipping between seeds",
                      rep["test_passengers_flipping_between_seed_winners"])
-            st.caption("Picking the best of about 100 configurations on one set of folds "
-                       "overstates accuracy (the winner's curse). That is why the final "
-                       "numbers come from 50 fresh folds.")
+            st.markdown("""**The winner's curse:** we tried about 100 combinations of model and
+features and kept the one with the highest score on the same 5 folds. Part of that top score
+is luck: the winner was partly chosen *because* these folds happened to suit it. Scored again
+on new folds, the same model drops by about 1 point. So the score of a winner, measured where
+it was picked, is too optimistic. That is why our final numbers come from 50 fresh folds that
+were never used to choose anything.""")
         py = None
         pypath = os.path.join(P.ROOT, "pycaret_benchmark", "results", "all_seeds_accuracy_table.csv")
         if os.path.exists(pypath):
             py = pd.read_csv(pypath)
-            st.markdown("**AutoML benchmark (PyCaret, same seeds and folds)**")
-            st.dataframe(py.round(4), hide_index=True, width="stretch")
+            st.markdown("**AutoML Benchmark with PyCaret**")
+            seed_cols = [c for c in py.columns if c not in ("Approach", "Mean", "Std")]
+            styled = (py.style.format({c: "{:.4f}" for c in py.columns if c != "Approach"})
+                      .highlight_max(subset=seed_cols + ["Mean"], axis=0,
+                                     props=f"background-color: {BRASS}; color: white; font-weight: 700"))
+            st.dataframe(styled, hide_index=True, width="stretch")
+            st.caption("Columns 7 to 2026 are the seeds. The highlighted cell is the best "
+                       "approach for that seed (and for the mean).")
 
     with t5:
         st.markdown(f"""
